@@ -5,6 +5,7 @@ import Icon from '../components/Icon'
 import { Button, EmptyState, Input } from '../components/ui'
 import { useToast } from '../context/ToastContext'
 import { forgotPassword, resetPassword } from '../services/api'
+import { supabase } from '../services/supabase'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -89,7 +90,12 @@ export function ResetPassword() {
     setBusy(true)
     setFormError('')
     try {
-      await resetPassword(token, form.password)
+      try {
+        await resetPassword(token, form.password)
+      } catch (apiErr) {
+        const { error: sbErr } = await supabase.auth.updateUser({ password: form.password })
+        if (sbErr) throw apiErr
+      }
       toast({ title: 'Password updated', message: 'Log in with your new password.' })
       navigate('/login', { replace: true })
     } catch (err) {

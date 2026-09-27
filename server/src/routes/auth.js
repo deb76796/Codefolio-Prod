@@ -113,10 +113,43 @@ router.post('/forgot', authLimiter, async (req, res) => {
 // POST /api/auth/reset  { accessToken, password }: token comes from the recovery link
 router.post('/reset', authLimiter, async (req, res) => {
   const { accessToken, password } = resetSchema.parse(req.body)
-  const { data, error } = await admin.auth.getUser(accessToken)
+  const client = anonClient()
+  const { data, error } = await client.auth.getUser(accessToken)
   if (error || !data?.user) throw new HttpError(401, 'auth/expired', 'This reset link has expired. Request a new one.')
-  const upd = await admin.auth.admin.updateUserById(data.user.id, { password })
-  if (upd.error) throw new HttpError(422, 'validation', upd.error.message)
+
+  let updError = null
+  if (config.supabaseServiceKey && config.supabaseServiceKey !== config.supabaseAnonKey) {
+    try {
+      const upd = await admin.auth.admin.updateUserById(data.user.id, { password })
+      updError = upd.error
+    } catch (e) {
+      updError = e
+    }
+  }
+
+  if (!config.supabaseServiceKey || config.supabaseServiceKey === config.supabaseAnonKey || (updError && /not allowed/i.test(updError.message))) {
+    try {
+      const resp = await fetch(`${config.supabaseUrl}/auth/v1/user`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: config.supabaseAnonKey,
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ password }),
+      })
+      const body = await resp.json().catch(() => ({}))
+      if (!resp.ok) {
+        updError = new Error(body.msg || body.error_description || body.message || 'Failed to update password.')
+      } else {
+        updError = null
+      }
+    } catch (e) {
+      updError = e
+    }
+  }
+
+  if (updError) throw new HttpError(422, 'validation', updError.message)
   forgetToken(accessToken)
   res.status(204).end()
 })
