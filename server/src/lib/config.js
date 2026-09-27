@@ -13,7 +13,7 @@ export const config = {
     .filter(Boolean),
   supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || 'https://xpbkjmtawqzrpmolfbht.supabase.co',
   supabaseAnonKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhwYmtqbXRhd3F6cnBtb2xmYmh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0NDk1MjksImV4cCI6MjEwNjAyNTUyOX0.JBFf2PaQ40xpDT2rNzsOy1__BDF6z_0VIiAsFchjjz4',
-  supabaseServiceKey: env.SUPABASE_SERVICE_ROLE_KEY || '',
+  supabaseServiceKey: env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '',
   imageBucket: env.SUPABASE_IMAGE_BUCKET || 'event-images',
   // Where password-reset emails send people (must be in Supabase Auth → URL Configuration → Redirect URLs).
   appUrl: (env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),

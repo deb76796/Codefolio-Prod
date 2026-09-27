@@ -6,12 +6,36 @@ import { defineConfig, loadEnv } from 'vite'
 // In production, either deploy behind the same origin or set VITE_API_URL.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const proxy = {
-    '/api': { target: env.API_PROXY_TARGET || 'http://localhost:4000', changeOrigin: true },
-  }
+  Object.assign(process.env, env)
+
+  const proxyTarget = env.API_PROXY_TARGET
+  const proxy = proxyTarget
+    ? { '/api': { target: proxyTarget, changeOrigin: true } }
+    : undefined
+
   return {
-    plugins: [react()],
-    server: { proxy },
-    preview: { proxy },
+    plugins: [
+      react(),
+      {
+        name: 'codefolio-api-dev-server',
+        async configureServer(server) {
+          if (proxyTarget) return
+          try {
+            const { createApp } = await import('./api/_src/app.js')
+            const apiApp = createApp()
+            server.middlewares.use((req, res, next) => {
+              if (req.url && (req.url === '/api' || req.url.startsWith('/api/'))) {
+                return apiApp(req, res, next)
+              }
+              next()
+            })
+          } catch (err) {
+            console.warn('[vite] Failed to mount internal API server:', err)
+          }
+        },
+      },
+    ],
+    server: proxy ? { proxy } : {},
+    preview: proxy ? { proxy } : {},
   }
 })
