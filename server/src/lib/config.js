@@ -11,8 +11,8 @@ export const config = {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
-  supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || 'https://zvtlkfbzmwgxhglsjnat.supabase.co',
-  supabaseAnonKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2dGxrZmJ6bXdneGhnbHNqbmF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMjY0ODksImV4cCI6MjEwNTkwMjQ4OX0.QMqPpDthJI7p3Jny7sLeZqtinjlvrkeVJBiXfV7AFwU',
+  supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || 'https://xpbkjmtawqzrpmolfbht.supabase.co',
+  supabaseAnonKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhwYmtqbXRhd3F6cnBtb2xmYmh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0NDk1MjksImV4cCI6MjEwNjAyNTUyOX0.JBFf2PaQ40xpDT2rNzsOy1__BDF6z_0VIiAsFchjjz4',
   supabaseServiceKey: env.SUPABASE_SERVICE_ROLE_KEY || '',
   imageBucket: env.SUPABASE_IMAGE_BUCKET || 'event-images',
   // Where password-reset emails send people (must be in Supabase Auth → URL Configuration → Redirect URLs).

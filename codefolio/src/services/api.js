@@ -78,9 +78,9 @@ export async function signup(input) {
   if (error) throw authError(error)
   return me()
 }
-const DEFAULT_SUPABASE_URL = 'https://zvtlkfbzmwgxhglsjnat.supabase.co'
+const DEFAULT_SUPABASE_URL = 'https://xpbkjmtawqzrpmolfbht.supabase.co'
 const DEFAULT_SUPABASE_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2dGxrZmJ6bXdneGhnbHNqbmF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMjY0ODksImV4cCI6MjEwNTkwMjQ4OX0.QMqPpDthJI7p3Jny7sLeZqtinjlvrkeVJBiXfV7AFwU'
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhwYmtqbXRhd3F6cnBtb2xmYmh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0NDk1MjksImV4cCI6MjEwNjAyNTUyOX0.JBFf2PaQ40xpDT2rNzsOy1__BDF6z_0VIiAsFchjjz4'
 
 // Which sign-in providers are switched on in Supabase (public endpoint).
 async function authProviders() {
