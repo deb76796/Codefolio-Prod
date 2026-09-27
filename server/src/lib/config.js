@@ -11,8 +11,8 @@ export const config = {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
-  supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || 'https://xpbkjmtawqzrpmolfbht.supabase.co',
-  supabaseAnonKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_JIaVyYqDVyWcNM6OgHZykg_lsG3VzvB',
+  supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || '',
+  supabaseAnonKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || '',
   supabaseServiceKey: env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '',
   imageBucket: env.SUPABASE_IMAGE_BUCKET || 'event-images',
   // Where password-reset emails send people (must be in Supabase Auth → URL Configuration → Redirect URLs).

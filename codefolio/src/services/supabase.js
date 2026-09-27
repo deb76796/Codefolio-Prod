@@ -2,13 +2,14 @@ import { createClient } from '@supabase/supabase-js'
 
 // Browser client: publishable key only, so every read/write is enforced by RLS.
 // The service-role key lives only on the server (server/.env).
-const DEFAULT_URL = 'https://xpbkjmtawqzrpmolfbht.supabase.co'
-const DEFAULT_KEY = 'sb_publishable_JIaVyYqDVyWcNM6OgHZykg_lsG3VzvB'
+const url = import.meta.env.VITE_SUPABASE_URL || ''
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
 
-const url = import.meta.env.VITE_SUPABASE_URL || DEFAULT_URL
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_KEY
+if (!url || !key) {
+  console.error('[supabase] Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY environment variable.')
+}
 
-export const supabase = createClient(url, key, {
+export const supabase = createClient(url || 'https://unconfigured.local', key || 'unconfigured', {
   auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true },
 })
 

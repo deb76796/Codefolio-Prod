@@ -78,13 +78,11 @@ export async function signup(input) {
   if (error) throw authError(error)
   return me()
 }
-const DEFAULT_SUPABASE_URL = 'https://xpbkjmtawqzrpmolfbht.supabase.co'
-const DEFAULT_SUPABASE_KEY = 'sb_publishable_JIaVyYqDVyWcNM6OgHZykg_lsG3VzvB'
-
 // Which sign-in providers are switched on in Supabase (public endpoint).
 async function authProviders() {
-  const url = import.meta.env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_KEY
+  const url = import.meta.env.VITE_SUPABASE_URL
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY
+  if (!url || !key) return null
   try {
     const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
     return res.ok ? (await res.json()).external || null : null
