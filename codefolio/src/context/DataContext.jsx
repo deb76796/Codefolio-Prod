@@ -40,7 +40,7 @@ export function DataProvider({ children }) {
     async ({ silent = false } = {}) => {
       if (!silent) setLocalStatus({ loading: true, error: null })
       try {
-        const host = user && (user.role === 'organizer' || user.isAdmin)
+        const host = user && (user.isHost || user.role === 'HOST' || user.isAdmin || user.role === 'ADMIN' || user.hasApprovedHost)
         const [ev, bk, hbk] = await Promise.all([api.listEvents(), user ? api.myBookings() : [], host ? api.organizerBookings() : []])
         setEvents(ev)
         setBookings(bk)
@@ -405,8 +405,8 @@ export function DataProvider({ children }) {
     )
   }, [])
 
-  // Events this organizer owns (the Admin Panel only manages these).
-  const myEvents = useMemo(() => (user ? events.filter((e) => e.createdBy === user.id) : []), [events, user])
+  // Events this organizer owns (or all events for platform admins).
+  const myEvents = useMemo(() => (user ? (user.isAdmin || user.role === 'ADMIN' ? events : events.filter((e) => e.createdBy === user.id)) : []), [events, user])
 
   // Public catalogue: upcoming Codefolio events + both live feeds.
   const catalogue = useMemo(() => {

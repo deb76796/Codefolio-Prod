@@ -54,9 +54,17 @@ export default function Navbar() {
 
   const accountLinks = user ? (
     <>
-      {user.role === 'organizer' || user.isAdmin ? (
+      {user.isAdmin || user.role === 'ADMIN' ? (
         <NavLink to="/admin" className="nav-link nav-link--pill">
-          <Icon name="grid" size={16} /> Admin Panel
+          <Icon name="shield" size={16} /> Admin Panel
+        </NavLink>
+      ) : user.isHost || user.role === 'HOST' ? (
+        <NavLink to="/admin" className="nav-link nav-link--pill">
+          <Icon name="grid" size={16} /> Host Panel
+        </NavLink>
+      ) : user.isJudge || user.role === 'JUDGE' ? (
+        <NavLink to="/judge/dashboard" className="nav-link nav-link--pill">
+          <Icon name="trophy" size={16} /> Judge Dashboard
         </NavLink>
       ) : (
         <NavLink to="/dashboard" className="nav-link nav-link--pill">

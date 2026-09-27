@@ -24,7 +24,7 @@ export default function Onboarding() {
     }
     return <Navigate to="/login" replace />
   }
-  if (user.onboarded) return <Navigate to={peekNext() || (user.role === 'organizer' ? '/admin' : '/dashboard')} replace />
+  if (user.onboarded) return <Navigate to={peekNext() || (user.isAdmin || user.role === 'ADMIN' || user.isHost || user.role === 'HOST' ? '/admin' : user.isJudge || user.role === 'JUDGE' ? '/judge/dashboard' : '/dashboard')} replace />
 
   return (
     <div className="container page-pad onboarding">
@@ -52,7 +52,7 @@ export default function Onboarding() {
         mode="onboarding"
         onSaved={() => {
           toast({ title: 'You’re all set! 🎉', message: 'Your Codefolio profile is ready.' })
-          navigate(peekNext() || (user.role === 'organizer' ? '/admin' : '/events'), { replace: true })
+          navigate(peekNext() || (user.isAdmin || user.role === 'ADMIN' || user.isHost || user.role === 'HOST' ? '/admin' : user.isJudge || user.role === 'JUDGE' ? '/judge/dashboard' : '/events'), { replace: true })
         }}
       />
     </div>

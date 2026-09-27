@@ -276,7 +276,7 @@ export default function ProfileForm({ mode = 'edit', onSaved }) {
       </div>
       <div className="grid-2">
         <Select label="City" value={form.city} onChange={(e) => set('city', e.target.value)} options={[{ value: '', label: 'Not set' }, ...CITIES, 'Other']} />
-        <Input label={user.role === 'organizer' ? 'Organization/Chapter' : 'Home chapter (optional)'} {...bind('chapter')} />
+        <Input label={user.role === 'HOST' || user.isHost || user.role === 'organizer' ? 'Organization/Chapter' : 'Home chapter (optional)'} {...bind('chapter')} />
       </div>
       <Textarea label="Bio" rows={4} maxLength={600} placeholder="What do you build? What are you learning?" error={errors.bio} {...bind('bio')} />
       <SkillsInput value={form.skills} onChange={(v) => set('skills', v)} />

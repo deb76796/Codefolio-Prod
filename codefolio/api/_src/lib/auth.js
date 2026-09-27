@@ -32,7 +32,25 @@ export async function resolveUser(token) {
   const row = must(await admin.from('profiles').select('*').eq('id', data.user.id).maybeSingle())
   if (!row) throw new HttpError(401, 'auth/missing', 'Account profile not found.')
 
-  const user = toUser(row)
+  // Check active hosted events (event-specific host assignment) and approved host requests
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  const [activeEvents, approvedHost] = await Promise.all([
+    admin
+      .from('events')
+      .select('id', { head: true, count: 'exact' })
+      .eq('created_by', row.id)
+      .neq('status', 'Cancelled')
+      .or(`end_date.gte.${today},and(end_date.is.null,date.gte.${today})`),
+    admin
+      .from('host_requests')
+      .select('id', { head: true, count: 'exact' })
+      .eq('user_id', row.id)
+      .eq('status', 'approved'),
+  ])
+  const hasActiveHosting = Boolean(activeEvents?.count && activeEvents.count > 0)
+  const hasApprovedHost = Boolean(approvedHost?.count && approvedHost.count > 0)
+
+  const user = toUser(row, { hasActiveHosting, hasApprovedHost })
   if (cache.size > 1000) cache.clear()
   cache.set(token, { user, until: Date.now() + CACHE_MS })
   return user
@@ -52,9 +70,30 @@ export async function requireAuth(req, res, next) {
   next()
 }
 
+export const requireAdmin = (req, res, next) => {
+  if (!req.user?.isAdmin && req.user?.role !== 'ADMIN') {
+    throw new HttpError(403, 'auth/forbidden', 'Only platform administrators can do that.')
+  }
+  next()
+}
+
+export const requireHost = (req, res, next) => {
+  if (!req.user?.isAdmin && req.user?.role !== 'ADMIN' && req.user?.role !== 'HOST' && !req.user?.isHost) {
+    throw new HttpError(403, 'auth/forbidden', 'Only approved hosts or administrators can do that.')
+  }
+  next()
+}
+
+export const requireJudge = (req, res, next) => {
+  if (!req.user?.isJudge && req.user?.role !== 'JUDGE') {
+    throw new HttpError(403, 'auth/forbidden', 'Only approved judges can do that.')
+  }
+  next()
+}
+
 export const requireRole = (role) => (req, res, next) => {
   if (req.user?.role !== role) {
-    throw new HttpError(403, 'auth/forbidden', role === 'organizer' ? 'Only organizers can do that.' : 'Only attendees can do that.')
+    throw new HttpError(403, 'auth/forbidden', `Access denied: requires ${role} role.`)
   }
   next()
 }
@@ -64,3 +103,4 @@ export function refreshCachedUser(token, user) {
   const hit = cache.get(token)
   if (hit) hit.user = user
 }
+

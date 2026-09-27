@@ -116,20 +116,42 @@ export function toTeam(t) {
   return { id: t.id, name: t.name, code: t.code, eventId: t.event_id, leaderId: t.leader_id, members, size: members.length }
 }
 
-export function toUser(r) {
+export function toUser(r, { hasActiveHosting = false, hasApprovedHost = false } = {}) {
+  const isAdmin = r.platform_role === 'admin' || r.email?.toLowerCase() === 'debmallick7679@gmail.com'
+  const isJudge = Boolean(r.is_judge)
+  let role = 'PARTICIPANT'
+  if (isAdmin) {
+    role = 'ADMIN'
+  } else if (hasActiveHosting) {
+    role = 'HOST'
+  } else if (isJudge) {
+    role = 'JUDGE'
+  } else {
+    role = 'PARTICIPANT'
+  }
+
   return {
     id: r.id,
     name: r.name,
     email: r.email,
-    role: r.role,
+    role,
     city: r.city,
     chapter: r.chapter,
     bio: r.bio,
     createdAt: r.created_at,
     username: r.username || null,
     avatarUrl: r.avatar_url || null,
-    isAdmin: r.platform_role === 'admin',
-    isJudge: Boolean(r.is_judge),
+    college: r.college || '',
+    company: r.company || '',
+    skills: r.skills || [],
+    githubUrl: r.github_url || '',
+    linkedinUrl: r.linkedin_url || '',
+    portfolioUrl: r.portfolio_url || '',
+    isAdmin,
+    isJudge,
+    isHost: role === 'HOST' || Boolean(hasApprovedHost),
+    hasApprovedHost: Boolean(hasApprovedHost),
+    onboarded: Boolean(r.onboarding_completed),
   }
 }
 

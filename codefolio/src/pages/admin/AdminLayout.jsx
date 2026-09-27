@@ -36,7 +36,7 @@ export default function AdminLayout() {
           </span>
           <div>
             <strong>{user.name}</strong>
-            <small>{user.isAdmin ? 'Platform admin' : user.chapter || 'Organizer'}</small>
+            <small>{user.isAdmin || user.role === 'ADMIN' ? 'Platform Admin' : user.isHost || user.role === 'HOST' ? (user.chapter ? `Host · ${user.chapter}` : 'Event Host') : user.role}</small>
           </div>
         </div>
         <nav>

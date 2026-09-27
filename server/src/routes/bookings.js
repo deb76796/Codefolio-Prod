@@ -78,6 +78,23 @@ router.post('/', async (req, res) => {
   const { eventId, seats, answers, participation, teamName, teamCode, paymentRef, paymentProof } = bookingSchema.parse(req.body)
   const ev = await eventRow(eventId)
   if (!ev || ev.status === 'Draft') throw new HttpError(404, 'event/missing', 'This event no longer exists.')
+  // Permission Matrix & Conflict checks
+  if (req.user.isAdmin || req.user.role === 'ADMIN') {
+    throw new HttpError(403, 'booking/admin', 'Admins cannot apply to hackathons or events.')
+  }
+  if (ev.created_by === req.user.id) {
+    throw new HttpError(403, 'booking/own', 'You cannot apply to your own event.')
+  }
+  const { data: judgeAssigned } = await admin
+    .from('judge_assignments')
+    .select('judge_id')
+    .eq('event_id', eventId)
+    .eq('judge_id', req.user.id)
+    .maybeSingle()
+  if (judgeAssigned) {
+    throw new HttpError(403, 'booking/judge', 'You are assigned as a judge for this event and cannot apply as a participant.')
+  }
+
   // Say "not open yet / closed" before asking the applicant to fix their answers
   // (request_booking enforces the same rules).
   const now = Date.now()

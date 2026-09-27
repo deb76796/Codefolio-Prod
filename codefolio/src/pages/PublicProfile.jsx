@@ -75,9 +75,24 @@ export default function PublicProfile() {
           <AvatarImage src={p.avatarUrl} name={p.name} className="avatar--xl" />
           <h1 className="profile__name">{p.name}</h1>
           <p className="muted mono-handle">@{p.username}</p>
-          <Badge tone={p.role === 'organizer' ? 'saffron' : 'indigo'} icon={p.role === 'organizer' ? 'grid' : 'ticket'}>
-            {p.role === 'organizer' ? 'Organizer' : 'Attendee'}
-          </Badge>
+          {(() => {
+            const role = (p.role || '').toUpperCase()
+            const isAdm = p.isAdmin || p.platformRole === 'admin' || role === 'ADMIN'
+            const isHst = p.isHost || role === 'HOST'
+            const isJdg = p.isJudge || role === 'JUDGE'
+            const badge = isAdm
+              ? { tone: 'saffron', icon: 'shield', label: 'Admin' }
+              : isHst
+                ? { tone: 'amber', icon: 'grid', label: 'Host' }
+                : isJdg
+                  ? { tone: 'violet', icon: 'trophy', label: 'Judge' }
+                  : { tone: 'indigo', icon: 'ticket', label: 'Participant' }
+            return (
+              <Badge tone={badge.tone} icon={badge.icon}>
+                {badge.label}
+              </Badge>
+            )
+          })()}
           {(p.college || p.company) && (
             <ul className="pp-facts">
               {p.college && (
@@ -131,7 +146,7 @@ export default function PublicProfile() {
             )}
           </section>
 
-          {(p.role === 'organizer' || hosted.length > 0) && (
+          {(p.role === 'HOST' || p.role === 'organizer' || hosted.length > 0) && (
             <section className="card" aria-labelledby="pp-hosted">
               <div className="card__head">
                 <h2 id="pp-hosted" className="pp-h">

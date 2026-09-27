@@ -128,11 +128,19 @@ const PROFILE_COLS =
   'id, name, username, avatar_url, college, company, bio, skills, github_url, linkedin_url, portfolio_url, city, chapter, role, platform_role, is_judge, onboarding_completed, created_at'
 
 export function toUser(r, email) {
+  const isAdmin = r.platform_role === 'admin' || email?.toLowerCase() === 'debmallick7679@gmail.com'
+  const isJudge = Boolean(r.is_judge)
+  let role = 'PARTICIPANT'
+  if (isAdmin) role = 'ADMIN'
+  else if (r.role === 'HOST') role = 'HOST'
+  else if (isJudge) role = 'JUDGE'
+  else role = 'PARTICIPANT'
+
   return {
     id: r.id,
     name: r.name,
     email,
-    role: r.role,
+    role,
     city: r.city || '',
     chapter: r.chapter || '',
     bio: r.bio || '',
@@ -145,8 +153,9 @@ export function toUser(r, email) {
     githubUrl: r.github_url || '',
     linkedinUrl: r.linkedin_url || '',
     portfolioUrl: r.portfolio_url || '',
-    isAdmin: r.platform_role === 'admin',
-    isJudge: Boolean(r.is_judge),
+    isAdmin,
+    isJudge,
+    isHost: role === 'HOST',
     onboarded: Boolean(r.onboarding_completed),
   }
 }
@@ -167,6 +176,12 @@ export async function me() {
   const { data } = await supabase.auth.getSession()
   const u = data.session?.user
   if (!u) return null
+  try {
+    const res = await request('/auth/me')
+    if (res?.user) return res.user
+  } catch {
+    // fallback if server isn't answering
+  }
   const { data: row, error } = await supabase.from('profiles').select(PROFILE_COLS).eq('id', u.id).maybeSingle()
   if (error) throw dbError(error)
   if (!row) throw new ApiError('Your profile record is missing. Sign out and back in.', 500, 'profile_missing')

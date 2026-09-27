@@ -14,7 +14,7 @@ create table if not exists public.profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
   name        text not null check (char_length(name) between 2 and 80),
   email       text not null unique,
-  role        text not null default 'attendee' check (role in ('attendee', 'organizer')),
+  role        text not null default 'PARTICIPANT' check (role in ('ADMIN', 'HOST', 'JUDGE', 'PARTICIPANT')),
   city        text not null default '',
   chapter     text not null default '',
   bio         text not null default '',
@@ -83,18 +83,31 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+  nm   text := nullif(trim(coalesce(meta ->> 'name', meta ->> 'full_name', '')), '');
+  av   text := nullif(coalesce(meta ->> 'avatar_url', meta ->> 'picture', ''), '');
+  is_admin_email boolean := lower(new.email) = 'debmallick7679@gmail.com';
 begin
-  insert into public.profiles (id, name, email, role, city, chapter, bio)
+  if nm is null or char_length(nm) < 2 then nm := initcap(split_part(new.email, '@', 1)); end if;
+  if char_length(nm) < 2 then nm := 'New member'; end if;
+  insert into public.profiles (id, name, email, role, city, chapter, bio, avatar_url, onboarding_completed, platform_role, is_judge)
   values (
     new.id,
-    coalesce(nullif(new.raw_user_meta_data ->> 'name', ''), split_part(new.email, '@', 1)),
+    left(nm, 80),
     new.email,
-    case when new.raw_user_meta_data ->> 'role' = 'organizer' then 'organizer' else 'attendee' end,
-    coalesce(new.raw_user_meta_data ->> 'city', ''),
-    coalesce(new.raw_user_meta_data ->> 'chapter', ''),
-    coalesce(new.raw_user_meta_data ->> 'bio', '')
+    case when is_admin_email then 'ADMIN' else 'PARTICIPANT' end,
+    coalesce(meta ->> 'city', ''),
+    coalesce(meta ->> 'chapter', ''),
+    left(coalesce(meta ->> 'bio', ''), 600),
+    case when av ~* '^https://' then av end,
+    false,
+    case when is_admin_email then 'admin' else 'user' end,
+    false
   )
-  on conflict (id) do nothing;
+  on conflict (id) do update set
+    platform_role = case when is_admin_email then 'admin' else public.profiles.platform_role end,
+    role = case when is_admin_email then 'ADMIN' else public.profiles.role end;
   return new;
 end;
 $$;

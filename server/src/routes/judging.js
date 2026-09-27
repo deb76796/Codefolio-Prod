@@ -344,6 +344,10 @@ judgeRouter.get('/projects/:id', async (req, res) => {
 
 judgeRouter.post('/projects/:id/review', async (req, res) => {
   const p = await assignedProject(req)
+  const ev = await eventRow(p.event_id)
+  if (ev?.created_by === req.user.id) {
+    throw new HttpError(403, 'judge/own_event', 'You are the host of this hackathon, so you cannot submit results for it.')
+  }
   const s = judgeReviewSchema.parse(req.body)
   const row = mustRow(
     await admin.rpc('submit_review', {
@@ -357,7 +361,6 @@ judgeRouter.post('/projects/:id/review', async (req, res) => {
       p_feedback: s.feedback,
     }),
   )
-  const ev = await eventRow(p.event_id)
   res.json({ review: toReview(row) })
   publish('judging.updated', { eventId: p.event_id, projectId: p.id }, [ev?.created_by])
 })
@@ -428,7 +431,9 @@ judgeRouter.post('/projects/:id/analysis', async (req, res) => {
 // =====================================================================
 export const organizerRouter = Router()
 organizerRouter.use(ready, requireAuth, (req, res, next) => {
-  if (req.user.role !== 'organizer' && !req.user.isAdmin) throw new HttpError(403, 'auth/forbidden', 'Only approved hosts can do that.')
+  if (!req.user.isAdmin && req.user.role !== 'ADMIN' && req.user.role !== 'HOST' && !req.user.isHost) {
+    throw new HttpError(403, 'auth/forbidden', 'Only approved hosts or administrators can do that.')
+  }
   next()
 })
 

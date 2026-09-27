@@ -72,7 +72,7 @@ export default function AuthCallback() {
 
   // If user is resolved, always navigate into the application immediately
   if (user) {
-    return <Navigate to={!user.onboarded ? '/onboarding' : peekNext() || (user.role === 'organizer' ? '/admin' : '/dashboard')} replace />
+    return <Navigate to={!user.onboarded ? '/onboarding' : peekNext() || (user.isAdmin || user.role === 'ADMIN' || user.isHost || user.role === 'HOST' ? '/admin' : user.isJudge || user.role === 'JUDGE' ? '/judge/dashboard' : '/dashboard')} replace />
   }
 
   const errorMsg = urlError || exchangeError

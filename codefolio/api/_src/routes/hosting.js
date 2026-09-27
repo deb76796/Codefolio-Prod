@@ -31,10 +31,11 @@ memberRouter.use(requireAuth)
 
 memberRouter.get('/me', async (req, res) => {
   const rows = must(await admin.from('host_requests').select('*').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(5))
-  res.set('Cache-Control', 'no-store').json({ requests: rows.map((r) => toRequest(r)), isHost: req.user.role === 'organizer' })
+  res.set('Cache-Control', 'no-store').json({ requests: rows.map((r) => toRequest(r)), isHost: req.user.role === 'HOST' || req.user.isHost })
 })
 
 memberRouter.post('/', async (req, res) => {
+  if (req.user.isAdmin) throw new HttpError(400, 'host/admin', 'Admins already have full host permissions.')
   const input = hostRequestSchema.parse(req.body)
   const row = mustRow(
     await admin.rpc('request_host', { p_user: req.user.id, p_type: input.type, p_org: input.organization, p_city: input.city, p_reason: input.reason }),
@@ -82,9 +83,13 @@ platformRouter.post('/host-requests/:id/:action', async (req, res) => {
 // GET /api/platform/overview: platform-wide counts for the admin overview
 platformRouter.get('/overview', async (req, res) => {
   const c = async (table, match) => (await admin.from(table).select('id', { head: true, count: 'exact' }).match(match || {})).count ?? 0
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  const activeHosts = await admin.from('events').select('created_by').neq('status', 'Cancelled').gte('date', today)
+  const uniqueHosts = new Set((activeHosts.data || []).map((e) => e.created_by)).size
+
   res.set('Cache-Control', 'no-store').json({
     users: await c('profiles'),
-    hosts: await c('profiles', { role: 'organizer' }),
+    hosts: uniqueHosts,
     pendingHostRequests: await c('host_requests', { status: 'pending' }),
     events: await c('events'),
     pendingBookings: await c('bookings', { status: 'Pending' }),

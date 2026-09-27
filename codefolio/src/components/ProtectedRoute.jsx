@@ -11,16 +11,16 @@ export function PageSpinner() {
   )
 }
 
-// role: 'organizer' = approved hosts (and platform admins); 'admin' = platform admins.
-const allowed = (user, role) =>
-  !role ||
-  (role === 'admin'
-    ? user.isAdmin
-    : role === 'judge'
-      ? user.isJudge
-      : role === 'organizer'
-        ? user.role === 'organizer' || user.isAdmin
-        : user.role === role)
+// role: 'organizer' / 'host' = approved hosts (and platform admins); 'admin' = platform admins; 'judge' = approved judges.
+const allowed = (user, role) => {
+  if (!role) return true
+  const r = String(role).toUpperCase()
+  if (r === 'ADMIN') return Boolean(user.isAdmin || user.role === 'ADMIN')
+  if (r === 'JUDGE') return Boolean(user.isJudge || user.role === 'JUDGE')
+  if (r === 'ORGANIZER' || r === 'HOST') return Boolean(user.isHost || user.role === 'HOST' || user.isAdmin || user.role === 'ADMIN' || user.hasApprovedHost)
+  if (r === 'PARTICIPANT' || r === 'ATTENDEE') return true
+  return user.role === role
+}
 
 // Signed in + onboarded (+ optional role). The database enforces access with RLS;
 // this decides which screen to show and remembers where the visitor was going.
@@ -38,13 +38,13 @@ export default function ProtectedRoute({ role, children }) {
     rememberNext(here)
     return <Navigate to="/onboarding" replace />
   }
-  if (!allowed(user, role) && role === 'judge') {
+  if (!allowed(user, role) && (role === 'judge' || String(role).toUpperCase() === 'JUDGE')) {
     return (
       <div className="container page-pad">
         <EmptyState
           icon="lock"
           title="Judges only"
-          message="The Judge Dashboard is for approved judges. Apply to become a judge and an administrator will review your application."
+          message="The Judge Dashboard is for approved judges. Apply to become a judge in your Profile and an administrator will review your application."
           action={
             <Button to="/judge/apply" iconRight="arrowRight">
               Judge application
@@ -55,22 +55,23 @@ export default function ProtectedRoute({ role, children }) {
     )
   }
   if (!allowed(user, role)) {
-    const host = role === 'organizer'
+    const isHostReq = role === 'organizer' || role === 'host' || String(role).toUpperCase() === 'HOST'
+    const isAdminReq = role === 'admin' || String(role).toUpperCase() === 'ADMIN'
     return (
       <div className="container page-pad">
         <EmptyState
           icon="lock"
-          title={host ? 'Organizers only' : role === 'admin' ? 'Platform admins only' : 'Attendees only'}
+          title={isHostReq ? 'Hosts only' : isAdminReq ? 'Platform admins only' : 'Unauthorized'}
           message={
-            host
-              ? 'The Admin Panel is for approved hosts. Send a host request and a Codefolio admin will review it.'
-              : role === 'admin'
-                ? 'Only Codefolio platform admins can review host requests.'
-                : 'This dashboard is for attendee bookings. As an organizer, head to your Admin Panel.'
+            isHostReq
+              ? 'The Host Panel is for approved event hosts. Apply to host an event from your Profile.'
+              : isAdminReq
+                ? 'Only Codefolio platform admins can review platform requests.'
+                : 'You do not have permission to access this page.'
           }
           action={
-            <Button to={host ? '/host' : role === 'admin' ? '/admin' : '/admin'} iconRight="arrowRight">
-              {host ? 'Request host access' : 'Go to Admin Panel'}
+            <Button to={isHostReq ? '/host' : '/dashboard'} iconRight="arrowRight">
+              {isHostReq ? 'Request host access' : 'Go to Dashboard'}
             </Button>
           }
         />

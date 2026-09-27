@@ -154,6 +154,17 @@ function EventDetails({ event, onBooked }) {
         Login to Book
       </Button>
     )
+  } else if (user.isAdmin || user.role === 'ADMIN') {
+    cta = (
+      <>
+        <Button size="lg" variant="secondary" className="btn--block" icon="shield" to={`/admin/events/${event.id}/edit`}>
+          Manage as Admin
+        </Button>
+        <p className="cta-note">
+          <Icon name="info" size={14} /> Administrators manage platform events and cannot apply as participants.
+        </p>
+      </>
+    )
   } else if (event.createdBy === user.id) {
     cta = (
       <>

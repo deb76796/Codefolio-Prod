@@ -28,7 +28,7 @@ export default function HostRequest() {
     try {
       const { requests, isHost } = await api.myHostRequests()
       setState({ loading: false, error: null, requests })
-      if (isHost && user.role !== 'organizer') refreshUser()
+      if (isHost && !user.isHost && user.role !== 'HOST') refreshUser()
     } catch (e) {
       setState({ loading: false, error: e.message, requests: [] })
     }
@@ -36,7 +36,7 @@ export default function HostRequest() {
   useEffect(() => {
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user.role])
+  }, [user.role, user.isHost])
 
   const set = (k) => (e) => {
     setForm({ ...form, [k]: e.target.value })
@@ -67,7 +67,7 @@ export default function HostRequest() {
   const pending = latest?.status === 'pending'
 
   let body
-  if (user.role === 'organizer') {
+  if (user.isHost || user.role === 'HOST' || user.hasApprovedHost || user.isAdmin || user.role === 'ADMIN') {
     body = (
       <EmptyState
         icon="checkCircle"

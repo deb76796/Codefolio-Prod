@@ -16,19 +16,22 @@ router.use((req, res, next) => {
   next()
 })
 router.use(requireAuth, (req, res, next) => {
-  if (req.user.role !== 'organizer' && !req.user.isAdmin) throw new HttpError(403, 'auth/forbidden', 'Only approved hosts can do that.')
+  if (!req.user.isAdmin && req.user.role !== 'ADMIN' && req.user.role !== 'HOST' && !req.user.isHost) {
+    throw new HttpError(403, 'auth/forbidden', 'Only approved hosts or administrators can do that.')
+  }
   next()
 })
 
-// GET /api/admin/bookings: attendees for events this organizer created
+// GET /api/admin/bookings: attendees for events this organizer created (Admins: all)
 router.get('/bookings', async (req, res) => {
-  const rows = must(
-    await admin
-      .from('bookings')
-      .select(`*, events!inner(created_by), ${TEAM_SELECT}`)
-      .eq('events.created_by', req.user.id)
-      .order('booked_at', { ascending: false }),
-  )
+  let q = admin
+    .from('bookings')
+    .select(`*, events!inner(created_by), ${TEAM_SELECT}`)
+    .order('booked_at', { ascending: false })
+  if (!req.user.isAdmin) {
+    q = q.eq('events.created_by', req.user.id)
+  }
+  const rows = must(await q)
   res.set('Cache-Control', 'no-store').json({ bookings: rows.map(toBooking) })
 })
 

@@ -108,13 +108,23 @@ export default function Dashboard() {
     <div className="container page-pad">
       <header className="dash-head">
         <div>
-          <p className="eyebrow">Attendee dashboard</p>
+          <p className="eyebrow">{user.role === 'JUDGE' ? 'Judge & Participant dashboard' : user.role === 'HOST' ? 'Host & Participant dashboard' : 'Participant dashboard'}</p>
           <h1>Welcome back, {user.name.split(' ')[0]}!</h1>
           <p className="muted">Here are your upcoming developer events.</p>
         </div>
         <div className="dash-head__actions">
           <LiveIndicator />
-          {user.isJudge && (
+          {(user.isHost || user.role === 'HOST') && (
+            <Button to="/admin" variant="secondary" icon="grid">
+              Host Panel
+            </Button>
+          )}
+          {(user.isAdmin || user.role === 'ADMIN') && (
+            <Button to="/admin" variant="secondary" icon="shield">
+              Admin Panel
+            </Button>
+          )}
+          {(user.isJudge || user.role === 'JUDGE') && (
             <Button to="/judge/dashboard" variant="secondary" icon="bar">
               Judge Dashboard
             </Button>

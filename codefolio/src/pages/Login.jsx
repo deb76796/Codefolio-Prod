@@ -21,8 +21,16 @@ function GoogleG() {
   )
 }
 
-// Where to go after signing in: onboarding first if the profile isn't set up.
-const destination = (u, from) => (!u.onboarded ? '/onboarding' : peekNext() || from || (u.role === 'organizer' ? '/admin' : '/dashboard'))
+const destination = (u, from) =>
+  !u.onboarded
+    ? '/onboarding'
+    : peekNext() ||
+      from ||
+      (u.isAdmin || u.role === 'ADMIN' || u.isHost || u.role === 'HOST'
+        ? '/admin'
+        : u.isJudge || u.role === 'JUDGE'
+          ? '/judge/dashboard'
+          : '/dashboard')
 
 export default function Login() {
   const { login, user, signInWithGoogle, sendEmailCode, verifyEmailCode } = useAuth()

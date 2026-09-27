@@ -58,32 +58,8 @@ router.post('/signup', authLimiter, async (req, res) => {
     if (/password/i.test(error.message)) throw new HttpError(422, 'validation', error.message)
     throw new HttpError(500, 'auth/signup_failed', 'Could not create the account.', error.message)
   }
-  // Choosing "Organizer" at sign-up doesn't grant hosting rights: it files a host
-  // request that a platform admin must approve (no bypassing the approval system).
-  let hostRequest = null
-  if (input.role === 'organizer') {
-    const { data: hr, error: hrErr } = await admin.rpc('request_host', {
-      p_user: created.user.id,
-      p_type: 'event',
-      p_org: input.chapter,
-      p_city: input.city,
-      p_reason: input.bio,
-    })
-    if (hrErr) console.warn('[auth] host request at signup failed:', hrErr.message)
-    hostRequest = hr ? { status: 'pending' } : null
-  }
-  // "Apply to become a Judge": files a pending application; no judge powers until an admin approves.
-  let judgeApplication = null
-  if (input.judge) {
-    try {
-      await createJudgeApplication(created.user.id, input.judge)
-      judgeApplication = { status: 'pending' }
-    } catch (e) {
-      console.warn('[auth] judge application at signup failed:', e.message)
-    }
-  }
   const { session, user } = await signIn(input.email, input.password)
-  res.status(201).json({ user: await profileFor(user.id), session: toSession(session), hostRequest, judgeApplication })
+  res.status(201).json({ user: await profileFor(user.id), session: toSession(session) })
 })
 
 // POST /api/auth/login
@@ -167,11 +143,31 @@ router.post('/logout', async (req, res) => {
 // GET /api/auth/me
 router.get('/me', requireAuth, (req, res) => res.json({ user: req.user }))
 
-// PATCH /api/auth/me  { name, city, chapter, bio }
+// PATCH /api/auth/me
 router.patch('/me', requireAuth, async (req, res) => {
   const patch = profileSchema.parse(req.body)
-  const row = must(await admin.from('profiles').update(patch).eq('id', req.user.id).select('*').single())
-  const user = toUser(row)
+  const allowed = {}
+  const colMap = {
+    name: 'name',
+    city: 'city',
+    chapter: 'chapter',
+    bio: 'bio',
+    college: 'college',
+    company: 'company',
+    skills: 'skills',
+    githubUrl: 'github_url',
+    linkedinUrl: 'linkedin_url',
+    portfolioUrl: 'portfolio_url',
+    username: 'username',
+    avatarUrl: 'avatar_url',
+  }
+  for (const [k, col] of Object.entries(colMap)) {
+    if (patch[k] !== undefined) {
+      allowed[col] = patch[k]
+    }
+  }
+  const row = must(await admin.from('profiles').update(allowed).eq('id', req.user.id).select('*').single())
+  const user = toUser(row, { hasActiveHosting: req.user.role === 'HOST', hasApprovedHost: req.user.hasApprovedHost })
   refreshCachedUser(req.token, user)
   res.json({ user })
 })

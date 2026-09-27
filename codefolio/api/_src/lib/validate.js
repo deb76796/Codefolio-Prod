@@ -72,24 +72,14 @@ export const judgeReviewSchema = z.object({
   feedback: z.string().trim().max(4000, 'Keep feedback under 4000 characters.').default(''),
 })
 
-export const signupSchema = z
-  .object({
-    name: z.string().trim().min(2, 'Enter your full name.').max(80),
-    email: z.email('Enter a valid email address.').transform((s) => s.toLowerCase()),
-    password: z.string().min(8, 'Use at least 8 characters.').max(72),
-    role: z.enum(['attendee', 'organizer']).default('attendee'),
-    city: z.string().trim().max(60).default(''),
-    chapter: z.string().trim().max(80).default(''),
-    bio: z.string().trim().max(600).default(''),
-    // "Apply to become a Judge" at sign-up (an application, not the role itself).
-    judge: judgeApplicationSchema.nullish(),
-  })
-  .superRefine((v, ctx) => {
-    if (v.role !== 'organizer') return
-    if (v.chapter.length < 2) ctx.addIssue({ code: 'custom', path: ['chapter'], message: 'Enter your organization or chapter name.' })
-    if (!v.city) ctx.addIssue({ code: 'custom', path: ['city'], message: 'Choose a city.' })
-    if (v.bio.length < 20) ctx.addIssue({ code: 'custom', path: ['bio'], message: 'Tell attendees a little more (at least 20 characters).' })
-  })
+export const signupSchema = z.object({
+  name: z.string().trim().min(2, 'Enter your full name.').max(80),
+  email: z.email('Enter a valid email address.').transform((s) => s.toLowerCase()),
+  password: z.string().min(8, 'Use at least 8 characters.').max(72),
+  city: z.string().trim().max(60).default(''),
+  chapter: z.string().trim().max(80).default(''),
+  bio: z.string().trim().max(600).default(''),
+})
 
 export const loginSchema = z.object({
   email: z.email('Enter a valid email address.').transform((s) => s.toLowerCase()),
@@ -110,6 +100,14 @@ export const profileSchema = z.object({
   city: z.string().trim().max(60).default(''),
   chapter: z.string().trim().max(80).default(''),
   bio: z.string().trim().max(600).default(''),
+  college: z.string().trim().max(120).nullish(),
+  company: z.string().trim().max(120).nullish(),
+  skills: tagList(30, 40).default([]),
+  githubUrl: optionalUrl(/^https:\/\/(www\.)?github\.com\/[A-Za-z0-9_.-]+\/?$/i, 'Use your GitHub profile link, e.g. https://github.com/you'),
+  linkedinUrl: optionalUrl(/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/(in|company)\/[^\s/]+\/?$/i, 'Use your LinkedIn profile link, e.g. https://www.linkedin.com/in/you'),
+  portfolioUrl: optionalUrl(/^https?:\/\/[^\s]+\.[^\s]+$/i, 'Enter a full link starting with https://'),
+  username: z.string().trim().min(3).max(20).regex(/^[a-z0-9_]+$/).nullish(),
+  avatarUrl: optionalUrl(/^https:\/\/[^\s]+$/i, 'Avatar URL must start with https://'),
 })
 
 export const eventSchema = z
